@@ -17,7 +17,7 @@ import {AUROX_MODULOS_PUBLICOS,cotarAurox,reais,alternarModuloAurox} from '@/lib
 import './aurox-precos-login.css';
 
 const modulosIcones:Record<string,typeof CarFront>={
- crm:MessageSquareText,financeiro:Wallet,fiscal:Wallet,anuncios:Globe2,whatsapp:MessageSquareText,
+ crm:MessageSquareText,financeiro:Wallet,fiscal:Wallet,anuncios:Globe2,
  oficina:CarFront,inteligencia:ChartNoAxesCombined,parceiros:Handshake,site:Globe2,
 };
 const recursos=[
@@ -108,7 +108,7 @@ export default function LoginPage(){
         <span className="ax-market-option-price">+ {reais(m.centavos)}</span>
        </label>})}
       </div>
-      <p className="ax-market-pricing-hint">A equipe confirma a disponibilidade e a ativação de cada módulo antes da contratação. A oferta de WhatsApp contempla apenas uma conexão por empresa.</p>
+      <p className="ax-market-pricing-hint">A equipe confirma a disponibilidade e a ativação de cada módulo antes da contratação. A conexão do WhatsApp Business é feita pela própria loja, via Meta, sem módulo Aurox-WhatsApp adicional.</p>
      </div>
      <aside className="ax-market-summary" aria-label="Resumo da simulação">
       <span className="ax-market-kicker">SEU INVESTIMENTO</span><h3>Resumo do pacote</h3>

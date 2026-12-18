@@ -1,7 +1,7 @@
 /**
  * AUROX - tabela pública estática. Este arquivo NÃO consulta banco nem APIs.
  * Valores expressos em centavos BRL; propostas comerciais dependem de aprovação.
- * WhatsApp: SOMENTE uma sessão por empresa na oferta atual. Não há adicional de número.
+ * WhatsApp Business oficial: a conexão da loja acompanha o CRM; eventuais cobranças externas da Meta não integram a mensalidade Aurox.
  */
 export const AUROX_BASE_CENTAVOS = 14900;
 export const AUROX_LIMIAR_DESCONTO_CENTAVOS = 50000;
@@ -20,7 +20,6 @@ export const AUROX_MODULOS_PUBLICOS: readonly AuroxModuloPublico[] = [
   {id:'financeiro', nome:'Financeiro', descricao:'Contas, parcelas e faturamento', centavos:17900, estado:'disponivel'},
   {id:'fiscal', nome:'Fiscal e Tributos', descricao:'Simulador gerencial, cobrado à parte', centavos:8900, estado:'implantacao'},
   {id:'anuncios', nome:'Integrações de anúncios', descricao:'Publicação e captação conforme homologação', centavos:8900, estado:'implantacao'},
-  {id:'whatsapp', nome:'Aurox-WhatsApp', descricao:'Uma conexão por empresa; estabilidade em validação', centavos:19900, estado:'implantacao'},
   {id:'oficina', nome:'Oficina e documental', descricao:'Preparação de veículos e documentos', centavos:9900, estado:'disponivel'},
   {id:'inteligencia', nome:'Inteligência comercial', descricao:'Métricas, metas e rankings', centavos:7900, estado:'implantacao'},
   {id:'parceiros', nome:'Rede de parceiros', descricao:'Compartilhamentos com autorização', centavos:9900, estado:'implantacao'},

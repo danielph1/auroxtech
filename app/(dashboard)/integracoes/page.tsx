@@ -6,10 +6,9 @@ import { useAuth } from '@/contexts/auth-context';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import {
-  Facebook, MessageCircle, Store, Shield, ChevronDown, ChevronUp, Copy, RefreshCcw,
+  Facebook, Store, Shield, ChevronDown, ChevronUp, Copy, RefreshCcw,
 } from 'lucide-react';
 import { MetaEmbeddedSignup } from '@/components/meta-embedded-signup';
-import { AuroxWhatsappConnect } from '@/components/aurox-whatsapp-connect';
 
 interface Empresa { id: number; nome: string }
 interface OauthConn {
@@ -27,7 +26,8 @@ export default function IntegracoesPage() {
   const { user, isLoading } = useAuth();
   const {modulos}=useAuroxModulos();
   const temAnuncios=user?.tipo==='superadmin'||modulos.includes('anuncios');
-  const temWhatsApp=user?.tipo==='superadmin'||modulos.includes('whatsapp');
+  // WhatsApp oficial da Meta acompanha o CRM; não é um adicional Aurox-WhatsApp.
+  const temWhatsApp=user?.tipo==='superadmin'||modulos.includes('crm')||modulos.includes('whatsapp');
   const tipo = String(user?.tipo || '').toLowerCase();
   const autorizado = ['admin', 'marketing', 'superadmin'].includes(tipo);
   const isSuper = tipo === 'superadmin';
@@ -193,7 +193,7 @@ export default function IntegracoesPage() {
       <div className="studio-users-header"><div><span className="studio-eyebrow">Canais e conexões</span>
         <h1>Integrações</h1>
         <p className="text-sm text-muted-foreground">
-          Cada empresa conecta seus próprios canais. Autorização oficial onde disponível; Aurox-WhatsApp por QR Code com sessão independente. Credenciais nunca ficam no navegador.
+          Cada empresa conecta seus próprios canais. O WhatsApp é conectado diretamente à conta Business da loja pela autorização oficial da Meta.
         </p>
       </div></div>
 
@@ -220,18 +220,11 @@ export default function IntegracoesPage() {
       </div>
 
       <div className="studio-integration-grid">
-        {temWhatsApp&&<>
-        {/* WhatsApp AUROX: QR próprio, totalmente independente da Z-API. */}
-        <div className="studio-integration-wide" data-aurox-whatsapp="proprio">
-          <AuroxWhatsappConnect empresaId={empresa} />
-        </div>
-
-        {/* WhatsApp oficial Meta: outro canal, sem alterar o QR próprio. */}
-        <div className="studio-integration-wide" data-aurox-whatsapp="meta">
-          <MetaEmbeddedSignup empresaId={empresa} onConnected={() => atualizarConexoes()} />
-        </div>
-
-        </>}
+        {temWhatsApp&&(
+          <div className="studio-integration-wide" data-whatsapp-provider="meta">
+            <MetaEmbeddedSignup empresaId={empresa} onConnected={() => atualizarConexoes()} />
+          </div>
+        )}
         {temAnuncios&&<>
         {/* Meta OAuth */}
         <button
