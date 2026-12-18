@@ -26,7 +26,7 @@ export default function IntegracoesPage() {
   const { user, isLoading } = useAuth();
   const {modulos}=useAuroxModulos();
   const temAnuncios=user?.tipo==='superadmin'||modulos.includes('anuncios');
-  // WhatsApp oficial da Meta acompanha o CRM; não é um adicional Aurox-WhatsApp.
+  // WhatsApp oficial da Meta acompanha o CRM.
   const temWhatsApp=user?.tipo==='superadmin'||modulos.includes('crm')||modulos.includes('whatsapp');
   const tipo = String(user?.tipo || '').toLowerCase();
   const autorizado = ['admin', 'marketing', 'superadmin'].includes(tipo);

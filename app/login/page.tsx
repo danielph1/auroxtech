@@ -108,7 +108,7 @@ export default function LoginPage(){
         <span className="ax-market-option-price">+ {reais(m.centavos)}</span>
        </label>})}
       </div>
-      <p className="ax-market-pricing-hint">A equipe confirma a disponibilidade e a ativação de cada módulo antes da contratação. A conexão do WhatsApp Business é feita pela própria loja, via Meta, sem módulo Aurox-WhatsApp adicional.</p>
+      <p className="ax-market-pricing-hint">A equipe confirma a disponibilidade e a ativação de cada módulo antes da contratação. A conexão do WhatsApp Business é feita pela própria loja, via Meta, e acompanha o módulo CRM.</p>
      </div>
      <aside className="ax-market-summary" aria-label="Resumo da simulação">
       <span className="ax-market-kicker">SEU INVESTIMENTO</span><h3>Resumo do pacote</h3>
