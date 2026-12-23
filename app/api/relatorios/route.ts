@@ -413,7 +413,8 @@ export async function POST(req: NextRequest) {
       const existing = await client.query(
         'SELECT id, semana_inicio, semana_fim, prazo_emissao_ate, criado_em, dados ' +
         'FROM public.aurox_relatorios_semanais ' +
-        'WHERE empresa_id = $1 AND escopo_tipo = $2 AND escopo_id = $3 AND semana_inicio = $4::date LIMIT 1',
+        'WHERE empresa_id = $1 AND escopo_tipo = $2 AND escopo_id = $3 AND semana_inicio = $4::date ' +
+        'ORDER BY criado_em DESC, id DESC LIMIT 1',
         [scope.empresaId, scope.escopoTipo, scope.escopoId, period.inicio],
       );
       if (existing.rows[0]) {
