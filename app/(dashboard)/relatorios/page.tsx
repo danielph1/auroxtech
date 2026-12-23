@@ -255,6 +255,11 @@ export default function RelatoriosPage() {
         <Metric label="Aprovados" value={qty(data?.leads?.aprovados)} note={percent(data?.leads?.taxa_aprovacao) + ' dos leads.'} />
         <Metric label="Vendas concluídas" value={qty(data?.leads?.vendidos)} note={percent(data?.leads?.taxa_venda) + ' dos leads.'} />
       </div>
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
+        <Metric label="Entradas na triagem" value={qty(data?.leads?.triagem?.entradas)} note="Contatos que chegaram à fila de triagem no período." />
+        <Metric label="Aguardando atendimento" value={qty(data?.leads?.triagem?.aguardando)} note="Triagens ainda marcadas como aguardando." />
+        <Metric label="Ainda sem lead no CRM" value={qty(data?.leads?.triagem?.nao_convertidos)} note="Registros de triagem sem ficha de lead vinculada." />
+      </div>
       <Panel title="Entradas ao longo da semana" subtitle="Cada barra mostra quantos leads chegaram em cada dia. A comparação não mistura semanas diferentes.">
         {data?.leads?.evolucao?.length
           ? <ResponsiveContainer width="100%" height={280}>
