@@ -86,7 +86,7 @@ export default function RelatoriosPage() {
   const empresas = useQuery({
     queryKey: ['relatorios-empresas'],
     enabled: superadmin,
-    queryFn: async () => (await api.get('/integracoes/empresas')).data as Array<{ id: number; nome: string }>,
+    queryFn: async () => (await api.get('/aurox/empresas')).data as Array<{ id: number; nome: string }>,
     staleTime: 5 * 60 * 1000,
   });
 
