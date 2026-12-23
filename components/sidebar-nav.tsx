@@ -22,7 +22,7 @@ const S=[
  {href:'/atendimento',label:'Gestão do atendimento',icon:Clock3,roles:M},{href:'/novo-lead',label:'Cadastrar lead',icon:PlusCircle,roles:C}]},
  {id:'comercial',title:'Comercial',links:[{href:'/fichas',label:'Fichas',icon:FileText,roles:CR},{href:'/tarefas',label:'Tarefas',icon:ClipboardCheck},
  {href:'/metas',label:'Metas',icon:Target},{href:'/metricas',label:'Métricas',icon:BarChart3,roles:M},
- {href:'/desempenho',label:'Desempenho',icon:ChartNoAxesCombined,roles:M},{href:'/ranking',label:'Ranking',icon:Star}]},
+ {href:'/desempenho',label:'Desempenho',icon:ChartNoAxesCombined,roles:M},{href:'/relatorios',label:'Relatórios',icon:FileText,roles:['vendedor','admin','superadmin']},{href:'/ranking',label:'Ranking',icon:Star}]},
  {id:'operacao',title:'Operação',links:[{href:'/estoque',label:'Estoque',icon:CarFront},{href:'/oficina',label:'Oficina',icon:Wrench},
  {href:'/anuncios',label:'Anúncios',icon:Megaphone,roles:M},{href:'/anuncio-coletivo',label:'Anúncio coletivo',icon:Megaphone,roles:M},
  {href:'/processos',label:'Transferências',icon:ArrowLeftRight,roles:D},{href:'/faturamento',label:'Faturamento',icon:Receipt,roles:F}]},
