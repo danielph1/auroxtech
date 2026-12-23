@@ -223,19 +223,19 @@ export default function RelatoriosPage() {
         </button>
         {canGenerate && <button type="button" disabled={emitindo} onClick={() => void emitir()}
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-          <FileText size={16} /> {emitindo ? 'Emitindo...' : 'Emitir relatório da semana'}
+          <FileText size={16} /> {emitindo ? 'Emitindo...' : superadmin ? 'Gerar relatório agora' : 'Emitir relatório da semana'}
         </button>}
       </div>
     </section>
 
     {!selected && <Empty>
       {canGenerate
-        ? 'O relatório desta semana ainda não foi emitido. Use “Emitir relatório da semana” para criar o retrato dos dados já registrados.'
+        ? (superadmin ? 'Você pode emitir ou reemitir o relatório desta empresa sempre que precisar.' : 'O relatório desta semana ainda não foi emitido. Use “Emitir relatório da semana” para criar o retrato dos dados já registrados.')
         : 'Ainda não existe relatório arquivado. A emissão ocorre até cinco dias após o fechamento da semana; a próxima janela será aberta após o próximo fechamento semanal.'}
     </Empty>}
 
     {alreadyReleased && <p className="text-xs text-muted-foreground">
-      O relatório do período mais recente já foi liberado. Uma nova emissão fica disponível na próxima janela semanal.
+      {superadmin ? 'Já existe um relatório deste período. Você pode gerar outra versão agora, sem limite de emissões.' : 'O relatório do período mais recente já foi liberado. Uma nova emissão fica disponível na próxima janela semanal.'}
     </p>}
 
     {selected && <div className="flex items-start gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
