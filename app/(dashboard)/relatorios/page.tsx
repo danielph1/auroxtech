@@ -216,7 +216,7 @@ export default function RelatoriosPage() {
       <div className="flex flex-wrap items-center gap-2">
         {history.length > 1 && <select aria-label="Escolher relatório anterior" className="rounded-xl border bg-background px-3 py-2 text-sm"
           value={relatorioSelecionado || String(history[0]?.id || '')} onChange={(event) => setRelatorioSelecionado(event.target.value)}>
-          {history.map((item) => <option key={item.id} value={item.id}>{dateBR(item.semana_inicio)} a {dateBR(item.semana_fim)}</option>)}
+          {history.map((item) => <option key={item.id} value={item.id}>{dateBR(item.semana_inicio)} a {dateBR(item.semana_fim)} · {dateTimeBR(item.criado_em)}</option>)}
         </select>}
         <button type="button" onClick={() => void relatorios.refetch()} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm hover:bg-muted">
           <RefreshCw size={15} /> Atualizar
