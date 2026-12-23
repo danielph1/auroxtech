@@ -328,7 +328,7 @@ export async function GET(req: NextRequest) {
         'SELECT id, semana_inicio, semana_fim, prazo_emissao_ate, criado_em, dados ' +
         'FROM public.aurox_relatorios_semanais ' +
         'WHERE empresa_id = $1 AND escopo_tipo = $2 AND escopo_id = $3 ' +
-        'ORDER BY semana_inicio DESC LIMIT 12',
+        'ORDER BY semana_inicio DESC, criado_em DESC, id DESC LIMIT 12',
         [scope.empresaId, scope.escopoTipo, scope.escopoId],
       ),
     ]);
@@ -340,7 +340,7 @@ export async function GET(req: NextRequest) {
       relatorio: history[0] || null,
       periodoDisponivel: period,
       jaLiberado: currentReleased,
-      podeGerar: period.janelaAberta && !currentReleased,
+      podeGerar: scope.actor.tipo === 'superadmin' || (period.janelaAberta && !currentReleased),
       modulos: modules,
       visualizador: {
         nome: scope.actor.nome || scope.actor.login,
@@ -359,7 +359,8 @@ export async function POST(req: NextRequest) {
   const scope = await authorize(req, body?.empresa_id);
   if (scope instanceof NextResponse) return scope;
   const period = previousCompleteWeek();
-  if (!period.janelaAberta) {
+  const superadmin = String(scope.actor.tipo).toLowerCase() === 'superadmin';
+  if (!superadmin && !period.janelaAberta) {
     return json({
       error: 'O prazo de emissão desta semana terminou.',
       prazoEmissao: period.prazoEmissao,
@@ -379,17 +380,18 @@ export async function POST(req: NextRequest) {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
-
-    const existing = await client.query(
-      'SELECT id, semana_inicio, semana_fim, prazo_emissao_ate, criado_em, dados ' +
-      'FROM public.aurox_relatorios_semanais ' +
-      'WHERE empresa_id = $1 AND escopo_tipo = $2 AND escopo_id = $3 AND semana_inicio = $4::date LIMIT 1',
-      [scope.empresaId, scope.escopoTipo, scope.escopoId, period.inicio],
-    );
-    if (existing.rows[0]) {
-      await client.query('COMMIT');
-      return json({ relatorio: existing.rows[0], jaLiberado: true, criadoAgora: false, modulos: modules });
+    if (!superadmin) {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
+      const existing = await client.query(
+        'SELECT id, semana_inicio, semana_fim, prazo_emissao_ate, criado_em, dados ' +
+        'FROM public.aurox_relatorios_semanais ' +
+        'WHERE empresa_id = $1 AND escopo_tipo = $2 AND escopo_id = $3 AND semana_inicio = $4::date LIMIT 1',
+        [scope.empresaId, scope.escopoTipo, scope.escopoId, period.inicio],
+      );
+      if (existing.rows[0]) {
+        await client.query('COMMIT');
+        return json({ relatorio: existing.rows[0], jaLiberado: true, criadoAgora: false, modulos: modules });
+      }
     }
 
     const generated = await client.query(REPORT_SQL, [
@@ -411,7 +413,6 @@ export async function POST(req: NextRequest) {
       'INSERT INTO public.aurox_relatorios_semanais ' +
       '(empresa_id, escopo_tipo, escopo_id, semana_inicio, semana_fim, prazo_emissao_ate, dados, criado_por) ' +
       'VALUES ($1, $2, $3, $4::date, $5::date, $6::date, $7::jsonb, $8) ' +
-      'ON CONFLICT (empresa_id, escopo_tipo, escopo_id, semana_inicio) DO NOTHING ' +
       'RETURNING id, semana_inicio, semana_fim, prazo_emissao_ate, criado_em, dados',
       [
         scope.empresaId, scope.escopoTipo, scope.escopoId, period.inicio, period.fim,
@@ -419,20 +420,11 @@ export async function POST(req: NextRequest) {
       ],
     );
 
-    let report = inserted.rows[0];
-    if (!report) {
-      const fallback = await client.query(
-        'SELECT id, semana_inicio, semana_fim, prazo_emissao_ate, criado_em, dados ' +
-        'FROM public.aurox_relatorios_semanais ' +
-        'WHERE empresa_id = $1 AND escopo_tipo = $2 AND escopo_id = $3 AND semana_inicio = $4::date LIMIT 1',
-        [scope.empresaId, scope.escopoTipo, scope.escopoId, period.inicio],
-      );
-      report = fallback.rows[0];
-    }
+    const report = inserted.rows[0];
     if (!report) throw new Error('RELATORIO_NAO_SALVO');
 
     await client.query('COMMIT');
-    return json({ relatorio: report, jaLiberado: false, criadoAgora: true, modulos: modules }, 201);
+    return json({ relatorio: report, jaLiberado: false, criadoAgora: true, ilimitado: superadmin, modulos: modules }, 201);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     console.error('[relatorios POST]', error instanceof Error ? error.message : 'erro');
