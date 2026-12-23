@@ -92,8 +92,10 @@ async function resolveScope(
     return json({ error: 'Uma conta administradora não pode consultar outra empresa.' }, 403);
   }
 
+  // Superadmin pode consultar também empresas inativas; usuários comuns
+  // já têm a própria empresa validada por requireUser.
   const empresa = await queryOne(
-    'SELECT id FROM public.empresas WHERE id = $1 AND COALESCE(ativo, TRUE) = TRUE',
+    'SELECT id FROM public.empresas WHERE id = $1',
     [empresaId],
   );
   if (!empresa) return json({ error: 'Empresa inexistente ou inativa.' }, 404);
