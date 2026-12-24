@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
 
     const redirectUri = `${base}/api/integracoes/oauth/meta/callback`;
     const tokenRes = await fetch(
-      'https://graph.facebook.com/v21.0/oauth/access_token?client_id=' +
+      'https://graph.facebook.com/v27.0/oauth/access_token?client_id=' +
         encodeURIComponent(appId) +
         '&redirect_uri=' +
         encodeURIComponent(redirectUri) +
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
     }
 
     const ll = await fetch(
-      'https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token' +
+      'https://graph.facebook.com/v27.0/oauth/access_token?grant_type=fb_exchange_token' +
         '&client_id=' +
         encodeURIComponent(appId) +
         '&client_secret=' +
@@ -113,7 +113,7 @@ export async function GET(req: NextRequest) {
     const userToken = llJson.access_token || tokenJson.access_token;
 
     const pagesRes = await fetch(
-      'https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,tasks&access_token=' +
+      'https://graph.facebook.com/v27.0/me/accounts?fields=id,name,access_token,tasks&access_token=' +
         encodeURIComponent(userToken),
     );
     const pagesJson = await pagesRes.json();
@@ -152,7 +152,7 @@ export async function GET(req: NextRequest) {
 
       try {
         const debugRes = await fetch(
-          'https://graph.facebook.com/v21.0/debug_token?input_token=' +
+          'https://graph.facebook.com/v27.0/debug_token?input_token=' +
             encodeURIComponent(userToken) +
             '&access_token=' + encodeURIComponent(appId + '|' + appSecret),
         );
@@ -175,7 +175,7 @@ export async function GET(req: NextRequest) {
           for (const targetId of pageTargetIds.slice(0, 20)) {
             try {
               const pageRes = await fetch(
-                'https://graph.facebook.com/v21.0/' + encodeURIComponent(targetId) +
+                'https://graph.facebook.com/v27.0/' + encodeURIComponent(targetId) +
                   '?fields=id,name,access_token,tasks&access_token=' + encodeURIComponent(userToken),
               );
               const pageJson = await pageRes.json();
@@ -343,7 +343,7 @@ export async function GET(req: NextRequest) {
         'messaging_postbacks',
       ].join(',');
       const subscribed = await fetch(
-        `https://graph.facebook.com/v21.0/${pageId}/subscribed_apps?subscribed_fields=${fields}&access_token=${encodeURIComponent(page.access_token)}`,
+        `https://graph.facebook.com/v27.0/${pageId}/subscribed_apps?subscribed_fields=${fields}&access_token=${encodeURIComponent(page.access_token)}`,
         { method: 'POST' },
       );
       if (!subscribed.ok) {
