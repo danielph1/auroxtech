@@ -187,6 +187,8 @@ export default function IntegracoesPage() {
   if (isLoading) return <div className="p-6">Carregando…</div>;
   if (!autorizado) return <div className="p-6 text-muted-foreground">Apenas admin, marketing ou superadmin.</div>;
 
+  const metaFacebookConnected = Boolean(statusDe('meta_facebook'));
+  const whatsappConnected = Boolean(statusDe('whatsapp_cloud'));
   const metaHook = typeof window !== "undefined" ? `${window.location.origin}/api/webhooks/meta` : "/api/webhooks/meta";
   return (
     <div className="studio-integrations studio-operational aurox-integrations-page">
@@ -244,20 +246,29 @@ export default function IntegracoesPage() {
                 <div className="aurox-integration-card-copy">
                   <div className="aurox-integration-title-row">
                     <h3>Facebook, Instagram e WhatsApp</h3>
-                    {statusDe('meta_facebook') && <span className="aurox-integration-status">Conectado</span>}
+                    {metaFacebookConnected && whatsappConnected && <span className="aurox-integration-status">2/2 conectados</span>}
+                    {metaFacebookConnected && !whatsappConnected && <span className="aurox-integration-status">Etapa 1 concluída</span>}
                   </div>
-                  <p>Login Meta · Página + Instagram vinculado + WhatsApp Business · leads e mensagens nesta empresa.</p>
-                  <small>Use a mesma conta Facebook que administra os ativos da empresa.</small>
+                  <p>Uma jornada guiada para vincular Página, Instagram e WhatsApp Business à mesma empresa.</p>
+                  <small>Use a conta Facebook que administra os ativos comerciais da loja.</small>
                 </div>
               </div>
               <div className="aurox-meta-actions">
-                <button type="button" disabled={!!busy} onClick={conectarMeta} className="aurox-integration-action aurox-action-meta">
-                  <Facebook className="h-4 w-4" />
-                  {busy === 'meta' ? 'Conectando…' : 'Conectar Facebook e Instagram'}
-                </button>
-                {temWhatsApp && (
+                {!metaFacebookConnected ? (
+                  <button type="button" disabled={!!busy} onClick={conectarMeta} className="aurox-integration-action aurox-action-meta">
+                    <Facebook className="h-4 w-4" />
+                    {busy === 'meta' ? 'Conectando…' : 'Começar conexão Meta'}
+                  </button>
+                ) : temWhatsApp && !whatsappConnected ? (
                   <div className="aurox-whatsapp-inline" data-aurox-whatsapp="meta">
+                    <small className="aurox-integration-note">Etapa 2 de 2 · agora autorize o número WhatsApp Business da loja.</small>
                     <MetaEmbeddedSignup empresaId={empresa} onConnected={() => atualizarConexoes()} />
+                  </div>
+                ) : (
+                  <div className="aurox-meta-complete" role="status">
+                    <span className="aurox-integration-status">Facebook e Instagram conectados</span>
+                    {temWhatsApp && <span className="aurox-integration-status">WhatsApp Business conectado</span>}
+                    <small>Todos os canais autorizados estão vinculados à empresa selecionada.</small>
                   </div>
                 )}
               </div>
