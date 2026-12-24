@@ -232,7 +232,7 @@ export default function IntegracoesPage() {
         </div>
       </section>
 
-      {temAnuncios && (
+      {(temAnuncios || temWhatsApp) && (
         <section className="aurox-integration-section">
           <div className="aurox-integration-section-head">
             <div><span className="aurox-integration-kicker">CANAIS E MARKETPLACES</span><h2>Conecte suas plataformas</h2></div>
@@ -240,6 +240,7 @@ export default function IntegracoesPage() {
           </div>
 
           <div className="aurox-integration-grid">
+            {(temAnuncios || temWhatsApp) && (
             <article className="aurox-integration-card aurox-integration-meta-card">
               <div className="aurox-integration-card-main">
                 <div className="aurox-integration-brand aurox-brand-meta"><Facebook className="h-6 w-6" /></div>
@@ -273,7 +274,10 @@ export default function IntegracoesPage() {
                 )}
               </div>
             </article>
+            )}
 
+            {temAnuncios && (
+            <>
             <button type="button" disabled={!!busy} onClick={conectarML} className="aurox-integration-card aurox-integration-click-card">
               <div className="aurox-integration-brand aurox-brand-ml"><Store className="h-6 w-6" /></div>
               <div className="aurox-integration-card-copy">
@@ -346,6 +350,8 @@ export default function IntegracoesPage() {
                 </article>
               );
             })}
+            </>
+            )}
           </div>
         </section>
       )}
