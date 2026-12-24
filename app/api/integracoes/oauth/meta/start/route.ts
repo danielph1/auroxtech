@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
   // O Facebook Login para Empresas utiliza as permissoes cadastradas no config_id.
   // O authorization code sera trocado pelo token somente no servidor.
   const authUrl =
-    `https://www.facebook.com/v21.0/dialog/oauth?client_id=${encodeURIComponent(appId)}` +
+    `https://www.facebook.com/v27.0/dialog/oauth?client_id=${encodeURIComponent(appId)}` +
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&state=${encodeURIComponent(state)}` +
     `&config_id=${encodeURIComponent(configId)}` +
