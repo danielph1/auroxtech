@@ -3,6 +3,7 @@ import { gestorIntegracoes, escopoEmpresa } from '@/lib/integracoes/auth';
 import { query, queryOne } from '@/lib/db';
 import { randomUUID } from 'node:crypto';
 import { gerarToken, hashToken, urlWebhook } from '@/lib/integracoes/helpers';
+import { encryptMetaToken } from '@/lib/integracoes/meta-token-crypto';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,13 +23,25 @@ export async function POST(req: NextRequest) {
   const code = String(body.code || '').trim();
   if (!code) return NextResponse.json({ error: 'code ausente' }, { status: 400 });
 
-  const appId = process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID || process.env.FACEBOOK_APP_ID || '';
-  const appSecret = process.env.META_APP_SECRET || process.env.FACEBOOK_APP_SECRET || '';
+  // Os dois fluxos Meta devem pertencer ao mesmo aplicativo AuroxTech.
+  // O segredo nunca é lido do navegador nem de variáveis de outro aplicativo.
+  const appId = String(process.env.META_APP_ID || '').trim();
+  const browserAppId = String(process.env.NEXT_PUBLIC_META_APP_ID || '').trim();
+  const appSecret = String(process.env.META_APP_SECRET || '').trim();
   if (!appId || !appSecret) {
     return NextResponse.json(
       {
         error: 'meta_secret',
-        message: 'META_APP_ID e META_APP_SECRET devem estar no Vercel (servidor).',
+        message: 'Configure META_APP_ID e META_APP_SECRET do aplicativo AuroxTech no ambiente Production.',
+      },
+      { status: 503 },
+    );
+  }
+  if (!browserAppId || browserAppId !== appId) {
+    return NextResponse.json(
+      {
+        error: 'meta_app_id_divergente',
+        message: 'O App ID público do Embedded Signup precisa ser igual ao META_APP_ID usado pelo servidor. Atualize NEXT_PUBLIC_META_APP_ID e faça um novo deploy.',
       },
       { status: 503 },
     );
@@ -38,7 +51,7 @@ export async function POST(req: NextRequest) {
   let accessToken = '';
   try {
     const tokenUrl =
-      `https://graph.facebook.com/v21.0/oauth/access_token` +
+      `https://graph.facebook.com/v27.0/oauth/access_token` +
       `?client_id=${encodeURIComponent(appId)}` +
       `&client_secret=${encodeURIComponent(appSecret)}` +
       `&code=${encodeURIComponent(code)}`;
@@ -64,19 +77,29 @@ export async function POST(req: NextRequest) {
   }
 
   let phoneNumberId = String(body.phone_number_id || '').trim();
-  let wabaId = String(body.waba_id || '').trim();
+  const messagingAccountIds = Array.isArray(body.messaging_account_ids)
+    ? body.messaging_account_ids.map((id: unknown) => String(id)).filter((id: string) => /^\\d{5,30}$/.test(id))
+    : [];
+  let wabaId = String(body.waba_id || messagingAccountIds[0] || '').trim();
   const businessId = String(body.business_id || '').trim();
 
-  // Se o front não mandou phone_number_id, tenta descobrir via Graph
-  if (!phoneNumberId && wabaId) {
-    try {
-      const pr = await fetch(
-        `https://graph.facebook.com/v21.0/${wabaId}/phone_numbers?access_token=${encodeURIComponent(accessToken)}`,
-      );
-      const pj = await pr.json();
-      phoneNumberId = pj?.data?.[0]?.id || '';
-    } catch {
-      /* ok */
+  // O Embedded Signup v5 retorna messaging_account_ids no lugar do campo waba_id.
+  // Se o evento não trouxe o ID do número, tenta resolver pelos IDs de conta recebidos.
+  if (!phoneNumberId) {
+    for (const accountId of Array.from(new Set([wabaId, ...messagingAccountIds].filter(Boolean)))) {
+      try {
+        const pr = await fetch(
+          `https://graph.facebook.com/v27.0/${encodeURIComponent(accountId)}/phone_numbers?access_token=${encodeURIComponent(accessToken)}`,
+        );
+        const pj = await pr.json();
+        if (pr.ok && !pj.error && pj?.data?.[0]?.id) {
+          phoneNumberId = String(pj.data[0].id);
+          wabaId = accountId;
+          break;
+        }
+      } catch {
+        /* tenta o próximo ID da sessão */
+      }
     }
   }
 
@@ -138,14 +161,27 @@ export async function POST(req: NextRequest) {
     [empresaId, phoneNumberId],
   );
 
+  let encryptedAccessToken = '';
+  try {
+    encryptedAccessToken = encryptMetaToken(accessToken);
+  } catch (error) {
+    console.error('[Meta WhatsApp] falha ao criptografar token', error instanceof Error ? error.message : 'erro');
+    return NextResponse.json(
+      { error: 'token_encryption', message: 'Configure META_TOKEN_ENCRYPTION_KEY (chave AES de 32 bytes em hexadecimal) na Vercel antes de conectar.' },
+      { status: 503 },
+    );
+  }
+
   const meta = {
-    provider: 'embedded_signup',
+    provider: 'embedded_signup_v5',
+    signup_event: String(body.signup_event || 'FINISH'),
     waba_id: wabaId || null,
+    messaging_account_ids: messagingAccountIds,
     business_id: businessId || null,
     phone_number_id: phoneNumberId,
     webhook_url,
     verify_token: verify,
-    code_version: 'v132-embedded',
+    code_version: 'v5',
   };
 
   let rowId = existing?.id;
@@ -156,7 +192,7 @@ export async function POST(req: NextRequest) {
            status='conectado', access_token_enc=$2, meta=$3::jsonb,
            label='WhatsApp (Embedded Signup)', integracao_id=$4, atualizado_em=now()
          WHERE id=$1`,
-        [existing.id, accessToken, JSON.stringify(meta), integId],
+        [existing.id, encryptedAccessToken, JSON.stringify(meta), integId],
       );
     } else {
       const row = await queryOne<{ id: string }>(
@@ -164,7 +200,7 @@ export async function POST(req: NextRequest) {
           (empresa_id, provedor, status, label, external_id, access_token_enc, meta, integracao_id, criado_por)
          VALUES ($1,'whatsapp_cloud','conectado','WhatsApp (Embedded Signup)',$2,$3,$4::jsonb,$5,$6)
          RETURNING id`,
-        [empresaId, phoneNumberId, accessToken, JSON.stringify(meta), integId, actor.id],
+        [empresaId, phoneNumberId, encryptedAccessToken, JSON.stringify(meta), integId, actor.id],
       );
       rowId = row?.id;
     }
