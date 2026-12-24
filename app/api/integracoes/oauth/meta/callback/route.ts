@@ -139,9 +139,81 @@ export async function GET(req: NextRequest) {
       return fail(diagnostic);
     }
 
-    const pages: any[] = Array.isArray(pagesJson.data) ? pagesJson.data : [];
+    let pages: any[] = Array.isArray(pagesJson.data) ? pagesJson.data : [];
+
+    // Facebook Login for Business pode devolver as Páginas selecionadas em
+    // granular_scopes.target_ids mesmo quando /me/accounts vem vazio (ex.: ativos
+    // vinculados a um Business Portfolio). Tenta resolver somente os IDs que a
+    // própria Meta concedeu para pages_show_list, sem adivinhar nem escolher ativos.
     if (!pages.length) {
-      return fail('nenhuma_pagina:me_accounts_vazio:verifique_acesso_da_pessoa_e_selecao_de_pagina');
+      let scopes: string[] = [];
+      let pageTargetIds: string[] = [];
+      let debugTokenError = '';
+
+      try {
+        const debugRes = await fetch(
+          'https://graph.facebook.com/v21.0/debug_token?input_token=' +
+            encodeURIComponent(userToken) +
+            '&access_token=' + encodeURIComponent(appId + '|' + appSecret),
+        );
+        const debugJson = await debugRes.json();
+        if (!debugRes.ok || debugJson.error) {
+          debugTokenError = String(debugJson.error?.code || debugRes.status);
+        } else if (debugJson.data?.app_id && String(debugJson.data.app_id) !== appId) {
+          debugTokenError = 'app_id_divergente';
+        } else {
+          const tokenInfo = debugJson.data || {};
+          scopes = Array.isArray(tokenInfo.scopes) ? tokenInfo.scopes : [];
+          const granular = Array.isArray(tokenInfo.granular_scopes) ? tokenInfo.granular_scopes : [];
+          pageTargetIds = Array.from(new Set(
+            granular
+              .filter((item: any) => item?.scope === 'pages_show_list' && Array.isArray(item.target_ids))
+              .flatMap((item: any) => item.target_ids.map((id: unknown) => String(id)))
+              .filter((id: string) => /^\d{5,30}$/.test(id)),
+          ));
+
+          for (const targetId of pageTargetIds.slice(0, 20)) {
+            try {
+              const pageRes = await fetch(
+                'https://graph.facebook.com/v21.0/' + encodeURIComponent(targetId) +
+                  '?fields=id,name,access_token,tasks&access_token=' + encodeURIComponent(userToken),
+              );
+              const pageJson = await pageRes.json();
+              if (pageRes.ok && !pageJson.error && pageJson.id && pageJson.access_token) {
+                pages.push(pageJson);
+              } else {
+                console.warn('[Meta OAuth] Página selecionada não pôde ser resolvida', {
+                  httpStatus: pageRes.status,
+                  code: pageJson.error?.code || null,
+                });
+              }
+            } catch (pageError) {
+              console.warn('[Meta OAuth] Falha ao consultar Página selecionada', String(pageError).slice(0, 120));
+            }
+          }
+        }
+      } catch (debugError) {
+        debugTokenError = 'consulta_falhou';
+        console.warn('[Meta OAuth] debug_token indisponível', String(debugError).slice(0, 120));
+      }
+
+      if (!pages.length) {
+        const hasPagesShowList = scopes.includes('pages_show_list');
+        const hasBusinessManagement = scopes.includes('business_management');
+        console.error('[Meta OAuth] /me/accounts vazio', {
+          pagesShowList: hasPagesShowList,
+          businessManagement: hasBusinessManagement,
+          pageTargetCount: pageTargetIds.length,
+          debugTokenError: debugTokenError || null,
+        });
+        return fail(
+          'nenhuma_pagina:me_accounts_vazio:pages_show_list_' +
+          (hasPagesShowList ? 'ok' : 'ausente') +
+          ':business_management_' + (hasBusinessManagement ? 'ok' : 'ausente') +
+          ':alvos_' + pageTargetIds.length +
+          (debugTokenError ? ':debug_' + debugTokenError : ''),
+        );
+      }
     }
 
     // Não escolhe silenciosamente a primeira Página quando a conta possui várias.
