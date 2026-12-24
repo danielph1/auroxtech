@@ -15,7 +15,9 @@ export async function GET(req: NextRequest) {
     if (!empresaId) return NextResponse.json({ error: 'Selecione uma empresa antes de consultar as conexões.' }, { status: 400 });
     const { rows } = await query(
       `SELECT o.id, o.empresa_id, e.nome AS empresa_nome, o.provedor, o.status, o.label,
-              o.external_id, o.criado_em, o.atualizado_em
+              o.external_id, o.meta->>'instagram_account_id' AS instagram_account_id,
+              o.meta->>'instagram_username' AS instagram_username,
+              o.criado_em, o.atualizado_em
          FROM public.manu_conexoes_oauth o
          JOIN public.empresas e ON e.id = o.empresa_id
         WHERE o.empresa_id = $1
