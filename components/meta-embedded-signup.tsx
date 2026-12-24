@@ -191,9 +191,9 @@ export function MetaEmbeddedSignup({
         <MessageCircle className="h-7 w-7" />
       </div>
       <div className="flex-1">
-        <div className="font-semibold text-lg">Conectar WhatsApp da loja</div>
+        <div className="font-semibold text-lg">Autorizar WhatsApp Business</div>
         <p className="text-sm text-muted-foreground">
-          Embedded Signup Meta · conta Business da concessionária · leads nesta empresa
+          Autorização Meta com a conta Facebook da empresa · número Business vinculado a esta empresa
         </p>
         {!appId || !configId ? (
           <p className="mt-1 text-xs text-amber-500">
