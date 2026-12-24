@@ -131,6 +131,15 @@ export async function POST(req: NextRequest) {
   }
   wabaId = matchedAccountId;
 
+  const { rows: outrasEmpresas } = await query<{ empresa_id: number }>(
+    `SELECT DISTINCT empresa_id FROM public.manu_conexoes_oauth
+     WHERE provedor='whatsapp_cloud' AND status='conectado'
+       AND (external_id=$1 OR meta->>'phone_number_id'=$1)`, [phoneNumberId],
+  );
+  if (outrasEmpresas.some((x) => Number(x.empresa_id) !== empresaId)) {
+    return NextResponse.json({ error: 'Este WhatsApp já está conectado a outra empresa.' }, { status: 409 });
+  }
+
   // A inscrição do app no WABA é necessária para receber os eventos de webhook.
   try {
     const subscribeRes = await fetch(
@@ -162,14 +171,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { rows: outrasEmpresas } = await query<{ empresa_id: number }>(
-    `SELECT DISTINCT empresa_id FROM public.manu_conexoes_oauth
-     WHERE provedor='whatsapp_cloud' AND status='conectado'
-       AND (external_id=$1 OR meta->>'phone_number_id'=$1)`, [phoneNumberId],
-  );
-  if (outrasEmpresas.some((x) => Number(x.empresa_id) !== empresaId)) {
-    return NextResponse.json({ error: 'Este WhatsApp já está conectado a outra empresa.' }, { status: 409 });
-  }
 
   const integId = randomUUID();
   const hookToken = gerarToken();
