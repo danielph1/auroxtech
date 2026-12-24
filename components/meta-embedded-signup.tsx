@@ -56,7 +56,7 @@ export function MetaEmbeddedSignup({
 
         const d = raw.data || {};
         const messagingIds = Array.isArray(d.messaging_account_ids)
-          ? d.messaging_account_ids.map((id: unknown) => String(id)).filter((id: string) => /^\\d{5,30}$/.test(id))
+          ? d.messaging_account_ids.map((id: unknown) => String(id)).filter((id: string) => /^\d{5,30}$/.test(id))
           : [];
         sessionRef.current = {
           phone_number_id: d.phone_number_id || d.phoneNumberId,
