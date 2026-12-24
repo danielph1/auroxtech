@@ -76,36 +76,92 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'token_vazio', message: 'Meta não retornou access_token' }, { status: 400 });
   }
 
-  let phoneNumberId = String(body.phone_number_id || '').trim();
+  const requestedPhoneNumberId = String(body.phone_number_id || '').trim();
   const messagingAccountIds = Array.isArray(body.messaging_account_ids)
     ? body.messaging_account_ids.map((id: unknown) => String(id)).filter((id: string) => /^\d{5,30}$/.test(id))
     : [];
   let wabaId = String(body.waba_id || messagingAccountIds[0] || '').trim();
   const businessId = String(body.business_id || '').trim();
+  const accountIds = Array.from(new Set([wabaId, ...messagingAccountIds].filter((id) => /^\d{5,30}$/.test(id))));
 
-  // O Embedded Signup v5 retorna messaging_account_ids no lugar do campo waba_id.
-  // Se o evento não trouxe o ID do número, tenta resolver pelos IDs de conta recebidos.
-  if (!phoneNumberId) {
-    for (const accountId of Array.from(new Set([wabaId, ...messagingAccountIds].filter(Boolean)))) {
-      try {
-        const pr = await fetch(
-          `https://graph.facebook.com/v27.0/${encodeURIComponent(accountId)}/phone_numbers?access_token=${encodeURIComponent(accessToken)}`,
-        );
-        const pj = await pr.json();
-        if (pr.ok && !pj.error && pj?.data?.[0]?.id) {
-          phoneNumberId = String(pj.data[0].id);
-          wabaId = accountId;
-          break;
-        }
-      } catch {
-        /* tenta o próximo ID da sessão */
+  if (!accountIds.length) {
+    return NextResponse.json(
+      { error: 'A Meta não retornou a conta empresarial do WhatsApp. A conexão não foi ativada.' },
+      { status: 422 },
+    );
+  }
+
+  // Não confia apenas nos IDs enviados pelo navegador: confirma o número dentro
+  // da conta empresarial autorizada pelo token recém-trocado.
+  let phoneNumberId = '';
+  let matchedAccountId = '';
+  let phoneLookupError = '';
+  for (const accountId of accountIds) {
+    try {
+      const phoneRes = await fetch(
+        `https://graph.facebook.com/v27.0/${encodeURIComponent(accountId)}/phone_numbers?fields=id,display_phone_number,verified_name&access_token=${encodeURIComponent(accessToken)}`,
+      );
+      const phoneJson = await phoneRes.json();
+      if (!phoneRes.ok || phoneJson.error) {
+        phoneLookupError = String(phoneJson.error?.code || phoneRes.status);
+        continue;
       }
+      const numbers = Array.isArray(phoneJson.data) ? phoneJson.data : [];
+      const found = requestedPhoneNumberId
+        ? numbers.find((item: any) => String(item?.id) === requestedPhoneNumberId)
+        : numbers[0];
+      if (found?.id) {
+        phoneNumberId = String(found.id);
+        matchedAccountId = accountId;
+        break;
+      }
+    } catch {
+      phoneLookupError = 'network';
     }
   }
 
-  if (!phoneNumberId) {
-    return NextResponse.json({ error: 'A Meta não confirmou o ID do número. A conexão não foi ativada.' }, { status: 422 });
+  if (!phoneNumberId || !/^\d{5,30}$/.test(phoneNumberId)) {
+    return NextResponse.json(
+      {
+        error: 'A Meta não confirmou que o número pertence à conta WhatsApp autorizada. A conexão não foi ativada.',
+        code: phoneLookupError || 'phone_number_not_found',
+      },
+      { status: 422 },
+    );
   }
+  wabaId = matchedAccountId;
+
+  // A inscrição do app no WABA é necessária para receber os eventos de webhook.
+  try {
+    const subscribeRes = await fetch(
+      `https://graph.facebook.com/v27.0/${encodeURIComponent(wabaId)}/subscribed_apps`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+    const subscribeJson = await subscribeRes.json().catch(() => ({}));
+    if (!subscribeRes.ok || subscribeJson.error || subscribeJson.success === false) {
+      console.error('[Meta WhatsApp] falha ao inscrever WABA nos webhooks', {
+        httpStatus: subscribeRes.status,
+        code: subscribeJson.error?.code || null,
+      });
+      return NextResponse.json(
+        {
+          error: 'A Meta autorizou o número, mas não permitiu inscrever a Aurox nos webhooks. Confira whatsapp_business_management e o produto Webhooks no app.',
+          code: subscribeJson.error?.code || subscribeRes.status,
+        },
+        { status: 502 },
+      );
+    }
+  } catch (error) {
+    console.error('[Meta WhatsApp] erro de rede ao inscrever WABA', error instanceof Error ? error.message : 'erro');
+    return NextResponse.json(
+      { error: 'Não foi possível confirmar a inscrição da Aurox nos webhooks do WhatsApp. Tente novamente.' },
+      { status: 502 },
+    );
+  }
+
   const { rows: outrasEmpresas } = await query<{ empresa_id: number }>(
     `SELECT DISTINCT empresa_id FROM public.manu_conexoes_oauth
      WHERE provedor='whatsapp_cloud' AND status='conectado'
@@ -177,6 +233,7 @@ export async function POST(req: NextRequest) {
     signup_event: String(body.signup_event || 'FINISH'),
     waba_id: wabaId || null,
     messaging_account_ids: messagingAccountIds,
+    webhook_subscribed: true,
     business_id: businessId || null,
     phone_number_id: phoneNumberId,
     webhook_url,
@@ -225,6 +282,6 @@ export async function POST(req: NextRequest) {
     webhook_url,
     verify_token: verify,
     message:
-      'WhatsApp conectado via Embedded Signup. Configure o webhook na Meta (URL + verify token) se ainda não estiver no app.',
+      'WhatsApp conectado e Aurox inscrita nos webhooks da conta. Confirme no painel Meta se o produto Webhooks está inscrito nos eventos whatsapp_business_account.',
   });
 }
