@@ -56,6 +56,25 @@ export async function GET(req:NextRequest) {
       console.error('[olx callback] erro ao trocar codigo',res.status);
       return redirect(req,'oauth_error','OLX recusou a autorizacao. Confira homologacao e URI de retorno');
     }
+    // Confirma a identidade da conta autorizada pelo recurso basic_user_info da OLX.
+    const profileRes=await fetch('https://apps.olx.com.br/oauth_api/basic_user_info', {
+      method:'POST',
+      headers:{'Content-Type':'application/json;charset=UTF-8','Accept':'application/json','User-Agent':'Mozilla/5.0'},
+      body:JSON.stringify({access_token:tokens.access_token}),
+      signal:AbortSignal.timeout(15000),cache:'no-store',
+    });
+    const profile=await profileRes.json().catch(()=>({}));
+    const accountEmail=typeof profile.user_email==='string' ? profile.user_email.trim().toLowerCase() : '';
+    if (!profileRes.ok || !accountEmail || !accountEmail.includes('@')) {
+      console.error('[olx callback] nao foi possivel identificar a conta',profileRes.status);
+      return redirect(req,'oauth_error','OLX autorizou, mas nao foi possivel validar a conta. Confira o escopo basic_user_info');
+    }
+    const externalId='olx:'+createHash('sha256').update(accountEmail).digest('hex');
+    const sharedAccounts=await query<{empresa_id:number}>(
+      "SELECT DISTINCT empresa_id FROM public.manu_conexoes_oauth WHERE provedor='olx' AND external_id=$1 AND status='conectado'",[externalId]);
+    if (sharedAccounts.rows.some((item)=>Number(item.empresa_id)!==Number(pending.empresa_id))) {
+      return redirect(req,'oauth_error','esta_conta_olx_ja_esta_vinculada_a_outra_empresa');
+    }
     const token=encryptOlxToken(tokens.access_token);
     const refresh=typeof tokens.refresh_token==='string' ? encryptOlxToken(tokens.refresh_token):null;
     const integrationId=randomUUID();
@@ -89,10 +108,12 @@ export async function GET(req:NextRequest) {
     await query(`UPDATE public.manu_conexoes_oauth SET status='revogado'
       WHERE provedor='olx' AND empresa_id=$1 AND id<>$2 AND status='conectado'`,[pending.empresa_id,pendingId]);
     await query(`UPDATE public.manu_conexoes_oauth SET status='conectado',
-      label='OLX — conta autorizada',access_token_enc=$2,refresh_token_enc=$3,
+      label=$6,external_id=$7,access_token_enc=$2,refresh_token_enc=$3,
       integracao_id=$4,meta=$5::jsonb,atualizado_em=now() WHERE id=$1`,[
       pendingId,token,refresh,integrationId,
-      JSON.stringify({oauth_provider:'olx',webhook_registered:true,lead_config_id:leadResponse.id||null,scope:'autoservice autoupload basic_user_info',expires_in:tokens.expires_in||null}),
+      JSON.stringify({oauth_provider:'olx',webhook_registered:true,lead_config_id:leadResponse.id||null,scope:'autoservice autoupload basic_user_info',account_email:accountEmail,account_name:typeof profile.user_name==='string'?profile.user_name:null,expires_in:tokens.expires_in||null}),
+      typeof profile.user_name==='string' && profile.user_name.trim() ? `OLX — ${profile.user_name.trim().slice(0,70)}` : 'OLX — conta autorizada',
+      externalId,
     ]);
     return redirect(req,'oauth','ok');
   } catch(e) {
