@@ -40,8 +40,8 @@ export async function GET(req: NextRequest) {
       return fail('codigo_ausente:cancele_ou_redirect_uri_ou_escopo');
     }
 
-    const appId = String(process.env.META_APP_ID || process.env.FACEBOOK_APP_ID || '').trim();
-    const appSecret = String(process.env.META_APP_SECRET || process.env.FACEBOOK_APP_SECRET || '').trim();
+    const appId = String(process.env.META_APP_ID || '').trim();
+    const appSecret = String(process.env.META_APP_SECRET || '').trim();
     if (!appId || !appSecret) return fail('oauth_nao_configurado');
 
     const [payloadB64, sig] = stateRaw.split('.');
