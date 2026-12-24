@@ -49,10 +49,10 @@ const nextConfig = {
         {key: "Referrer-Policy", value: "no-referrer"},
         {key: "X-Frame-Options", value: "DENY"},
         {key: "X-Robots-Tag", value: "noindex, nofollow, noarchive"},
-        {key: "Access-Control-Allow-Origin", value: "https://auroxtech.vercel.app"},
+        {key: "Access-Control-Allow-Origin", value: process.env.NEXT_PUBLIC_APP_URL || "https://www.auroxtech.com.br"},
         {key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'"},
       ]},
-        ];
+    ];
   },
 };
 
