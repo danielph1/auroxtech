@@ -14,6 +14,7 @@ interface Empresa { id: number; nome: string }
 interface OauthConn {
   id: string; empresa_id: number; empresa_nome: string; provedor: string;
   status: string; label: string; external_id: string;
+  instagram_account_id?: string | null; instagram_username?: string | null;
 }
 
 /** Canais B2B: a LOJA autoriza com login/chave dela — token fica só nessa empresa */
@@ -187,7 +188,9 @@ export default function IntegracoesPage() {
   if (isLoading) return <div className="p-6">Carregando…</div>;
   if (!autorizado) return <div className="p-6 text-muted-foreground">Apenas admin, marketing ou superadmin.</div>;
 
-  const metaFacebookConnected = Boolean(statusDe('meta_facebook'));
+  const metaFacebookConnection = statusDe('meta_facebook');
+  const metaFacebookConnected = Boolean(metaFacebookConnection);
+  const instagramConnected = Boolean(metaFacebookConnection?.instagram_account_id);
   const whatsappConnected = Boolean(statusDe('whatsapp_cloud'));
   const metaHook = typeof window !== "undefined" ? `${window.location.origin}/api/webhooks/meta` : "/api/webhooks/meta";
   return (
@@ -267,7 +270,12 @@ export default function IntegracoesPage() {
                   </div>
                 ) : (
                   <div className="aurox-meta-complete" role="status">
-                    <span className="aurox-integration-status">Facebook e Instagram conectados</span>
+                    <span className="aurox-integration-status">Página Facebook conectada</span>
+                    {instagramConnected ? (
+                      <span className="aurox-integration-status">Instagram @{metaFacebookConnection?.instagram_username || 'profissional'} conectado</span>
+                    ) : (
+                      <small className="aurox-integration-note">Nenhuma conta profissional do Instagram foi identificada vinculada a esta Página.</small>
+                    )}
                     {temWhatsApp && <span className="aurox-integration-status">WhatsApp Business conectado</span>}
                     <small>Todos os canais autorizados estão vinculados à empresa selecionada.</small>
                   </div>
