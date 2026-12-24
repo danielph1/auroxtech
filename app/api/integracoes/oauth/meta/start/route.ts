@@ -46,8 +46,8 @@ export async function POST(req: NextRequest) {
   const empresaId = escopoEmpresa(actor, body.empresa_id ?? actor.empresa_id);
   if (!empresaId) return NextResponse.json({ error: 'empresa obrigatória' }, { status: 400 });
 
-  const appId = cleanAppId(env('META_APP_ID', 'FACEBOOK_APP_ID', 'NEXT_PUBLIC_META_APP_ID'));
-  const appSecret = env('META_APP_SECRET', 'FACEBOOK_APP_SECRET');
+  const appId = cleanAppId(env('META_APP_ID'));
+  const appSecret = env('META_APP_SECRET');
   const configId = env('META_BUSINESS_CONFIG_ID');
   const base = resolveAppUrl(req);
 
