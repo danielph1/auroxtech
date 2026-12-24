@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
 
   let phoneNumberId = String(body.phone_number_id || '').trim();
   const messagingAccountIds = Array.isArray(body.messaging_account_ids)
-    ? body.messaging_account_ids.map((id: unknown) => String(id)).filter((id: string) => /^\\d{5,30}$/.test(id))
+    ? body.messaging_account_ids.map((id: unknown) => String(id)).filter((id: string) => /^\d{5,30}$/.test(id))
     : [];
   let wabaId = String(body.waba_id || messagingAccountIds[0] || '').trim();
   const businessId = String(body.business_id || '').trim();
