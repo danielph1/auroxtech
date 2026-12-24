@@ -15,7 +15,7 @@ function appBase() {
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : '') ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
-    'https://auroxtech.vercel.app';
+    'https://www.auroxtech.com.br';
   const base = appUrl.replace(/\/$/, '');
   return base.startsWith('http') ? base : `https://${base}`;
 }
@@ -113,13 +113,35 @@ export async function GET(req: NextRequest) {
     const userToken = llJson.access_token || tokenJson.access_token;
 
     const pagesRes = await fetch(
-      'https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&access_token=' +
+      'https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,tasks&access_token=' +
         encodeURIComponent(userToken),
     );
     const pagesJson = await pagesRes.json();
-    const pages: any[] = pagesJson.data || [];
+
+    // Não mascarar erros Graph API como se o usuário não tivesse nenhuma Página.
+    if (!pagesRes.ok || pagesJson.error) {
+      const graphError = pagesJson.error || {};
+      const diagnostic = [
+        'meta_pages_api',
+        `http_${pagesRes.status}`,
+        graphError.code ? `code_${graphError.code}` : '',
+        graphError.error_subcode ? `subcode_${graphError.error_subcode}` : '',
+        graphError.type ? `type_${String(graphError.type).replace(/[^a-zA-Z0-9_]/g, '')}` : '',
+        graphError.message ? String(graphError.message).replace(/[\r\n]/g, ' ').slice(0, 95) : '',
+      ].filter(Boolean).join(':');
+      console.error('Meta /me/accounts falhou', {
+        httpStatus: pagesRes.status,
+        code: graphError.code || null,
+        subcode: graphError.error_subcode || null,
+        type: graphError.type || null,
+        message: graphError.message || null,
+      });
+      return fail(diagnostic);
+    }
+
+    const pages: any[] = Array.isArray(pagesJson.data) ? pagesJson.data : [];
     if (!pages.length) {
-      return fail('nenhuma_pagina:selecione a Pagina no login Meta ou crie uma Pagina');
+      return fail('nenhuma_pagina:me_accounts_vazio:verifique_acesso_da_pessoa_e_selecao_de_pagina');
     }
 
     // Não escolhe silenciosamente a primeira Página quando a conta possui várias.
