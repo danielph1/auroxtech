@@ -223,6 +223,28 @@ export async function GET(req: NextRequest) {
     const pageToken = encryptMetaToken(page.access_token);
     const pageId = String(page.id);
     const pageName = String(page.name || 'Pagina');
+
+    // A Página pode existir sem uma conta profissional do Instagram vinculada.
+    // Consultamos o vínculo real para não exibir Instagram como conectado por suposição.
+    let instagramAccountId: string | null = null;
+    let instagramUsername: string | null = null;
+    try {
+      const instagramRes = await fetch(
+        `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}?fields=instagram_business_account{id,username}&access_token=${encodeURIComponent(page.access_token)}`,
+      );
+      const instagramJson = await instagramRes.json();
+      const account = instagramJson?.instagram_business_account;
+      if (instagramRes.ok && account?.id) {
+        instagramAccountId = String(account.id);
+        instagramUsername = account.username ? String(account.username) : null;
+      } else if (instagramJson?.error) {
+        console.warn('[Meta OAuth] Instagram profissional não disponível nesta Página', {
+          code: instagramJson.error.code || null,
+        });
+      }
+    } catch {
+      console.warn('[Meta OAuth] Não foi possível verificar o vínculo do Instagram');
+    }
     // A mesma Página não pode alimentar duas empresas do MANU.
     const associacao = await query<{ empresa_id: number }>(
       `SELECT DISTINCT empresa_id FROM public.manu_conexoes_oauth
@@ -292,6 +314,8 @@ export async function GET(req: NextRequest) {
         pages: pages.map((p: any) => ({ id: p.id, name: p.name })),
         webhook_url,
         page_id: pageId,
+        instagram_account_id: instagramAccountId,
+        instagram_username: instagramUsername,
         note: 'Page Access Token',
       });
       if (existing?.id) {
@@ -323,7 +347,7 @@ export async function GET(req: NextRequest) {
             pageName,
             pageId,
             pageToken,
-            JSON.stringify({ page_id: pageId, pages: pages.map((p: any) => ({ id: p.id, name: p.name })) }),
+            JSON.stringify({ page_id: pageId, instagram_account_id: instagramAccountId, instagram_username: instagramUsername, pages: pages.map((p: any) => ({ id: p.id, name: p.name })) }),
             st.u,
           ],
         );
