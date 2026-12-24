@@ -189,238 +189,181 @@ export default function IntegracoesPage() {
 
   const metaHook = typeof window !== "undefined" ? `${window.location.origin}/api/webhooks/meta` : "/api/webhooks/meta";
   return (
-    <div className="studio-integrations studio-operational">
-      <div className="studio-users-header"><div><span className="studio-eyebrow">Canais e conexões</span>
-        <h1>Integrações</h1>
-        <p className="text-sm text-muted-foreground">
-          Cada empresa conecta seus próprios canais. O WhatsApp é conectado diretamente à conta Business da loja pela autorização oficial da Meta.
-        </p>
-      </div></div>
+    <div className="studio-integrations studio-operational aurox-integrations-page">
+      <header className="aurox-integrations-hero">
+        <div>
+          <span className="studio-eyebrow">CENTRAL DE CONEXÕES</span>
+          <h1>Integrações</h1>
+          <p>Conecte os canais da sua empresa e centralize anúncios, contatos e oportunidades em um só lugar.</p>
+        </div>
+        <div className="aurox-integrations-security">
+          <Shield className="h-4 w-4" />
+          <span>Conexões isoladas por empresa</span>
+        </div>
+      </header>
 
       {(isSuper || empresas.length > 1) && (
-        <label className="block text-sm">
-          Empresa
-          <select
-            className="mt-1 w-full rounded-md border bg-background p-2"
-            value={empresa}
-            onChange={(e) => { setOauth([]); setEmpresa(e.target.value); }}
-          >
-            {empresas.map((e) => (
-              <option key={e.id} value={e.id}>{e.nome}</option>
-            ))}
-          </select>
-        </label>
+        <section className="aurox-integration-company">
+          <div>
+            <span className="aurox-integration-kicker">ESCOPO DA CONEXÃO</span>
+            <strong>Empresa selecionada</strong>
+            <small>As credenciais e os leads ficam vinculados somente a esta empresa.</small>
+          </div>
+          <label>
+            <span className="sr-only">Selecionar empresa</span>
+            <select value={empresa} onChange={(e) => { setOauth([]); setEmpresa(e.target.value); }}>
+              {empresas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
+            </select>
+          </label>
+        </section>
       )}
 
-      <div className="studio-integration-guide">
-        <p className="font-medium text-foreground text-sm">Como funcionam as conexões</p>
-          <p>1. Concessionária faz login no provedor quando houver OAuth; outros canais exigem ativacao de integrador.</p>
-        <p>2. Aurox vincula ao <code>empresa_id</code> e gera webhook de entrada.</p>
-        <p>3. Anúncio gera interesse → lead na triagem desta loja.</p>
-      </div>
-
-      <div className="studio-integration-grid">
-        {temWhatsApp&&(
-          <div className="studio-integration-wide" data-whatsapp-provider="meta">
-            <MetaEmbeddedSignup empresaId={empresa} onConnected={() => atualizarConexoes()} />
-          </div>
-        )}
-        {temAnuncios&&<>
-        {/* Meta OAuth */}
-        <button
-          type="button"
-          disabled={!!busy}
-          onClick={conectarMeta}
-          className="flex items-center gap-4 rounded-2xl border bg-card p-5 text-left hover:border-blue-500/50 transition"
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white">
-            <Facebook className="h-7 w-7" />
-          </div>
-          <div className="flex-1">
-            <div className="font-semibold text-lg">Facebook / Instagram / Marketplace</div>
-            <p className="text-sm text-muted-foreground">
-              Login oficial Meta · Página + Instagram vinculado · leads/mensagens FB, IG e Marketplace nesta empresa
-            </p>
-            <p className={`text-xs mt-1 ${statusDe('meta_facebook') ? 'text-emerald-500' : 'text-muted-foreground'}`}>
-              {carregandoConexoes ? 'Verificando…' : statusDe('meta_facebook') ? 'Conta registrada para esta empresa' : 'Não conectada nesta empresa'}
-            </p>
-          </div>
-        </button>
-
-        {/* Mercado Livre OAuth */}
-        <button
-          type="button"
-          disabled={!!busy}
-          onClick={conectarML}
-          className="flex items-center gap-4 rounded-2xl border bg-card p-5 text-left hover:border-yellow-500/50 transition"
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-500 text-black">
-            <Store className="h-7 w-7" />
-          </div>
-          <div className="flex-1">
-            <div className="font-semibold text-lg">Mercado Livre</div>
-            <p className="text-sm text-muted-foreground">
-              Login oficial ML · a loja autoriza a conta dela · token só desta empresa
-            </p>
-            <p className={`text-xs mt-1 ${statusDe('mercadolivre') ? 'text-emerald-500' : 'text-muted-foreground'}`}>
-              {carregandoConexoes ? 'Verificando…' : statusDe('mercadolivre') ? 'Conta registrada para esta empresa' : 'Não conectada nesta empresa'}
-            </p>
-          </div>
-        </button>
-
-        {/* OLX: OAuth real, a senha nunca passa pelo MANU. */}
-        <button type="button" disabled={!!busy} onClick={conectarOlx}
-          className="flex w-full items-center gap-4 rounded-2xl border bg-card p-5 text-left hover:border-primary/50 transition">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted font-bold">OL</div>
-          <div className="flex-1">
-            <div className="text-lg font-semibold">OLX</div>
-            <p className="text-sm text-muted-foreground">Fazer login na OLX e autorizar leads e anuncios. Requer MANU homologado como integrador.</p>
-            {statusDe('olx') && <p className="text-xs text-emerald-500">Status: {statusDe('olx')!.status}</p>}
-          </div>
-          <span className="text-sm text-primary">{busy==='olx'?'Conectando…':'Conectar conta'}</span>
-        </button>
-
-        {/* Webmotors e iCarros exigem autorizacao de parceiro. A loja entra no portal oficial;
-            o MANU nao captura senhas e nao confunde login externo com integracao concluida. */}
-        <div className="rounded-2xl border bg-card p-5 space-y-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><h3 className="text-lg font-semibold">Webmotors</h3><p className="mt-1 max-w-md text-sm text-muted-foreground">Acesse sua conta no Cockpit para autorizar o CRM integrador da loja.</p></div>
-            <a href="https://www.cockpit.com.br/inventory/php/integracoes" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">Entrar na Webmotors ↗</a>
-          </div>
-          <p className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-200">O MANU precisa estar homologado como CRM parceiro para receber os leads e publicar anúncios. A entrada no Cockpit não significa conexão concluída.</p>
-          <a href="/ajuda" className="inline-flex text-xs font-medium text-primary underline">Solicitar ativação técnica no MANU</a>
+      <section className="aurox-integration-guide">
+        <div className="aurox-guide-heading">
+          <span className="aurox-integration-kicker">COMO FUNCIONA</span>
+          <strong>Uma conexão segura, do início ao lead</strong>
         </div>
-        <div className="rounded-2xl border bg-card p-5 space-y-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><h3 className="text-lg font-semibold">iCarros</h3><p className="mt-1 max-w-md text-sm text-muted-foreground">Entre na área de revendas e autorize o integrador quando essa opção estiver disponível para a loja.</p></div>
-            <a href="https://portalrevenda.icarros.com.br" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">Entrar no iCarros ↗</a>
-          </div>
-          <p className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-200">A autorização técnica e os conectores de anúncios/leads do MANU ainda dependem de credenciamento. Não é necessário inserir webhook manualmente nesta tela.</p>
-          <a href="/ajuda" className="inline-flex text-xs font-medium text-primary underline">Solicitar ativação técnica no MANU</a>
+        <div className="aurox-guide-steps">
+          <div><span>01</span><p>Autorize sua conta na plataforma.</p></div>
+          <div><span>02</span><p>Aurox vincula a conexão à empresa selecionada.</p></div>
+          <div><span>03</span><p>Os contatos chegam à operação da própria loja.</p></div>
         </div>
+      </section>
 
-        {/* Parceiros com chave da loja */}
-        {CANAIS_CHAVE.map((c) => {
-          const st = statusDe(c.id);
-          const aberto = canalAberto === c.id;
-          return (
-            <div key={c.id} className="rounded-2xl border bg-card overflow-hidden">
-              <button
-                type="button"
-                className="flex w-full items-center gap-4 p-5 text-left"
-                onClick={() => {
-                  setCanalAberto(aberto ? '' : c.id);
-                  setApiKey('');
-                  setClientId('');
-                }}
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-lg font-bold">
-                  {c.label.slice(0, 2)}
+      {temAnuncios && (
+        <section className="aurox-integration-section">
+          <div className="aurox-integration-section-head">
+            <div><span className="aurox-integration-kicker">CANAIS E MARKETPLACES</span><h2>Conecte suas plataformas</h2></div>
+            {carregandoConexoes && <span className="aurox-integration-loading">Verificando conexões…</span>}
+          </div>
+
+          <div className="aurox-integration-grid">
+            <article className="aurox-integration-card aurox-integration-meta-card">
+              <div className="aurox-integration-card-main">
+                <div className="aurox-integration-brand aurox-brand-meta"><Facebook className="h-6 w-6" /></div>
+                <div className="aurox-integration-card-copy">
+                  <div className="aurox-integration-title-row">
+                    <h3>Facebook, Instagram e WhatsApp</h3>
+                    {statusDe('meta_facebook') && <span className="aurox-integration-status">Conectado</span>}
+                  </div>
+                  <p>Login Meta · Página + Instagram vinculado + WhatsApp Business · leads e mensagens nesta empresa.</p>
+                  <small>Use a mesma conta Facebook que administra os ativos da empresa.</small>
                 </div>
-                <div className="flex-1">
-                  <div className="font-semibold text-lg">{c.label}</div>
-                  <p className="text-sm text-muted-foreground">
-                    Integração técnica do parceiro · requer credencial e webhook homologados
-                  </p>
-                  {st && (
-                    <p className={`text-xs mt-1 ${st.status === 'conectado' ? 'text-emerald-500' : 'text-amber-500'}`}>
-                      {st.status}
-                    </p>
-                  )}
-                </div>
-                {aberto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </button>
-              {aberto && (
-                <div className="border-t px-5 pb-5 space-y-3">
-                  <p className="text-xs text-muted-foreground pt-3">{c.hint}</p>
-                  <label className="block text-sm">
-                    Chave / token da loja
-                    <input
-                      className="mt-1 w-full rounded-md border bg-background p-2 font-mono text-sm"
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                      placeholder="Cole o token que o painel deu para esta concessionária"
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="block text-sm">
-                    Client ID / Partner ID (se houver)
-                    <input
-                      className="mt-1 w-full rounded-md border bg-background p-2 font-mono text-sm"
-                      value={clientId}
-                      onChange={(e) => setClientId(e.target.value)}
-                      placeholder="Opcional"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    disabled={!!busy || (!apiKey && !clientId)}
-                    onClick={() => salvarCredencial(c.id)}
-                    className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-                  >
-                    {busy === c.id ? 'Salvando…' : `Conectar ${c.label}`}
+              </div>
+              <div className="aurox-meta-actions">
+                <button type="button" disabled={!!busy} onClick={conectarMeta} className="aurox-integration-action aurox-action-meta">
+                  <Facebook className="h-4 w-4" />
+                  {busy === 'meta' ? 'Conectando…' : 'Conectar Facebook e Instagram'}
+                </button>
+                {temWhatsApp && (
+                  <div className="aurox-whatsapp-inline" data-aurox-whatsapp="meta">
+                    <MetaEmbeddedSignup empresaId={empresa} onConnected={() => atualizarConexoes()} />
+                  </div>
+                )}
+              </div>
+            </article>
+
+            <button type="button" disabled={!!busy} onClick={conectarML} className="aurox-integration-card aurox-integration-click-card">
+              <div className="aurox-integration-brand aurox-brand-ml"><Store className="h-6 w-6" /></div>
+              <div className="aurox-integration-card-copy">
+                <div className="aurox-integration-title-row"><h3>Mercado Livre</h3>{statusDe('mercadolivre') && <span className="aurox-integration-status">Conectado</span>}</div>
+                <p>Login oficial Mercado Livre. A loja autoriza a própria conta e mantém seus tokens separados.</p>
+                <span className="aurox-integration-card-link">{busy === 'ml' ? 'Conectando…' : 'Conectar conta'} <span aria-hidden="true">↗</span></span>
+              </div>
+            </button>
+
+            <button type="button" disabled={!!busy} onClick={conectarOlx} className="aurox-integration-card aurox-integration-click-card">
+              <div className="aurox-integration-brand aurox-brand-olx">OL</div>
+              <div className="aurox-integration-card-copy">
+                <div className="aurox-integration-title-row"><h3>OLX</h3>{statusDe('olx') && <span className="aurox-integration-status">Conectado</span>}</div>
+                <p>Autorize a conta da loja para integrar anúncios e leads. Requer homologação da Aurox como integradora.</p>
+                <span className="aurox-integration-card-link">{busy === 'olx' ? 'Conectando…' : 'Conectar conta'} <span aria-hidden="true">↗</span></span>
+              </div>
+            </button>
+
+            <article className="aurox-integration-card">
+              <div className="aurox-integration-brand aurox-brand-webmotors">W</div>
+              <div className="aurox-integration-card-copy">
+                <h3>Webmotors</h3>
+                <p>Acesse o Cockpit para autorizar o usuário Integrador de API da concessionária.</p>
+                <a href="https://www.cockpit.com.br/inventory/php/integracoes" target="_blank" rel="noopener noreferrer" className="aurox-integration-card-link">Abrir Cockpit <span aria-hidden="true">↗</span></a>
+                <small className="aurox-integration-note">A conexão será concluída após o fluxo de autenticação do integrador da loja.</small>
+              </div>
+            </article>
+
+            <article className="aurox-integration-card">
+              <div className="aurox-integration-brand aurox-brand-icarros">iC</div>
+              <div className="aurox-integration-card-copy">
+                <h3>iCarros</h3>
+                <p>Acesse a área de revendas para autorizar o integrador quando a conexão estiver liberada para a loja.</p>
+                <a href="https://portalrevenda.icarros.com.br" target="_blank" rel="noopener noreferrer" className="aurox-integration-card-link">Abrir iCarros <span aria-hidden="true">↗</span></a>
+                <small className="aurox-integration-note">A ativação técnica depende do credenciamento do integrador.</small>
+              </div>
+            </article>
+
+            {CANAIS_CHAVE.map((c) => {
+              const st = statusDe(c.id);
+              const aberto = canalAberto === c.id;
+              return (
+                <article key={c.id} className="aurox-integration-card aurox-integration-expand-card">
+                  <button type="button" className="aurox-integration-expand-trigger" onClick={() => {
+                    setCanalAberto(aberto ? '' : c.id);
+                    setApiKey('');
+                    setClientId('');
+                  }}>
+                    <div className="aurox-integration-brand aurox-brand-generic">{c.label.slice(0, 2)}</div>
+                    <div className="aurox-integration-card-copy">
+                      <div className="aurox-integration-title-row"><h3>{c.label}</h3>{st && <span className="aurox-integration-status">{st.status}</span>}</div>
+                      <p>Integração técnica do parceiro, com credenciais fornecidas à loja.</p>
+                      <span className="aurox-integration-card-link">{aberto ? 'Fechar configuração' : 'Configurar conexão'} {aberto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
+                    </div>
                   </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        </>}
-      </div>
+                  {aberto && (
+                    <div className="aurox-integration-credentials">
+                      <p>{c.hint}</p>
+                      <label>Chave / token da loja
+                        <input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Cole a credencial fornecida pelo parceiro" autoComplete="off" />
+                      </label>
+                      <label>Client ID / Partner ID (se houver)
+                        <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="Opcional" autoComplete="off" />
+                      </label>
+                      <button type="button" disabled={!!busy || (!apiKey && !clientId)} onClick={() => salvarCredencial(c.id)} className="aurox-integration-action aurox-action-primary">
+                        {busy === c.id ? 'Salvando…' : 'Conectar ' + c.label}
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {webhookGerado && (
-        <div className="rounded-xl border border-emerald-500/40 p-4 space-y-2 text-sm">
-          <p className="font-medium">URL para colar no painel do parceiro (uma vez)</p>
-          <code className="block break-all text-xs">{webhookGerado}</code>
-          <button
-            type="button"
-            className="flex items-center gap-1 text-xs underline"
-            onClick={() => navigator.clipboard.writeText(webhookGerado)}
-          >
-            <Copy className="h-3 w-3" /> Copiar
-          </button>
-        </div>
+        <section className="aurox-integration-webhook">
+          <div><strong>URL de webhook do parceiro</strong><p>Cole esta URL no painel correspondente, quando solicitado.</p></div>
+          <code>{webhookGerado}</code>
+          <button type="button" onClick={() => navigator.clipboard.writeText(webhookGerado)}><Copy className="h-4 w-4" /> Copiar URL</button>
+        </section>
       )}
 
-      <div className="rounded-xl border p-4 space-y-2">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Shield className="h-4 w-4 text-emerald-500" /> Isolamento
+      <section className="aurox-integrations-connections">
+        <div className="aurox-integration-section-head">
+          <div><span className="aurox-integration-kicker">VISÃO DA EMPRESA</span><h2>Conexões registradas</h2></div>
+          <button type="button" onClick={() => atualizarConexoes()} className="aurox-integration-refresh" aria-label="Atualizar conexões"><RefreshCcw className="h-4 w-4" /></button>
         </div>
-        <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-1">
-          <li>Cada login/chave fica no <code>empresa_id</code> da loja que conectou.</li>
-          <li>Outra concessionária não vê nem usa esse token.</li>
-          <li>Vercel só guarda o app Aurox (Meta/ML), não 30 mil tokens de cliente.</li>
-        </ul>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-sm">Conexões desta visão</h2>
-        <button type="button" onClick={() => atualizarConexoes()} className="rounded-md border p-2">
-          <RefreshCcw className="h-4 w-4" />
-        </button>
-      </div>
-      {carregandoConexoes && <p className="text-sm text-muted-foreground">Consultando conexões desta empresa…</p>}
-      {!carregandoConexoes && oauth.length === 0 && <p className="text-sm text-muted-foreground">Esta empresa não possui conexão ativa registrada.</p>}
-      {oauth.filter((o) => String(o.empresa_id) === empresa && (temAnuncios || (temWhatsApp && /whatsapp|zapi/i.test(o.provedor)))).map((o) => (
-        <div key={o.id} className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm">
-          <div className="min-w-0">
-            <div className="font-medium truncate">{o.label || o.provedor}</div>
-            <div className="text-xs text-muted-foreground">{o.provedor} · {o.empresa_nome}</div>
+        {carregandoConexoes && <p className="aurox-integration-empty">Consultando conexões desta empresa…</p>}
+        {!carregandoConexoes && oauth.length === 0 && <p className="aurox-integration-empty">Esta empresa ainda não possui conexões registradas.</p>}
+        {oauth.filter((o) => String(o.empresa_id) === empresa && (temAnuncios || (temWhatsApp && /whatsapp|zapi/i.test(o.provedor)))).map((o) => (
+          <div key={o.id} className="aurox-connection-row">
+            <div><strong>{o.label || o.provedor}</strong><small>{o.provedor} · {o.empresa_nome}</small></div>
+            <div className="aurox-connection-actions">
+              <span className={o.status === 'conectado' ? 'is-connected' : ''}>{o.status}</span>
+              <button type="button" onClick={() => desconectar(o.id, o.label || o.provedor)}>Desconectar</button>
+            </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={o.status === 'conectado' ? 'text-emerald-500 text-xs' : 'text-xs text-muted-foreground'}>
-              {o.status}
-            </span>
-            <button
-              type="button"
-              className="rounded-md border border-red-500/40 px-2 py-1 text-xs text-red-400 hover:bg-red-500/10"
-              onClick={() => desconectar(o.id, o.label || o.provedor)}
-            >
-              Desconectar
-            </button>
-          </div>
-        </div>
-      ))}
+        ))}
+      </section>
     </div>
   );
 }
